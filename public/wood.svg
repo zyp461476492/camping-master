@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <defs>
+    <pattern id="wood" width="40" height="40" patternUnits="userSpaceOnUse">
+      <rect width="40" height="40" fill="#C4A484"/>
+      <path d="M0 8 Q10 6 20 8 T40 8" stroke="#A67C52" stroke-width="1.5" fill="none" opacity="0.6"/>
+      <path d="M0 18 Q10 16 20 18 T40 18" stroke="#8B6914" stroke-width="1.2" fill="none" opacity="0.5"/>
+      <path d="M0 28 Q12 26 22 28 T40 28" stroke="#A67C52" stroke-width="1.4" fill="none" opacity="0.55"/>
+      <path d="M0 36 Q8 34 18 36 T40 36" stroke="#8B6914" stroke-width="1" fill="none" opacity="0.45"/>
+      <path d="M5 0 V40" stroke="#B8956E" stroke-width="0.8" opacity="0.3"/>
+      <path d="M25 0 V40" stroke="#B8956E" stroke-width="0.6" opacity="0.25"/>
+    </pattern>
+  </defs>
+  <rect width="200" height="200" fill="url(#wood)"/>
+</svg>

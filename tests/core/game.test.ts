@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { createGameState, toggleTent, placeTent, removeTent, Puzzle } from "../../src/core/index.js";
+import { createGameState, toggleTent, placeTent, removeTent, applySolution, Puzzle } from "../../src/core/index.js";
 
 function samplePuzzle(): Puzzle {
   return {
@@ -76,5 +76,30 @@ describe("placeTent / removeTent", () => {
     const placed = placeTent(state, { row: 1, col: 1 });
     const cleared = removeTent(placed, { row: 1, col: 1 });
     expect(cleared.tents[1][1]).toBe(false);
+  });
+});
+
+describe("applySolution", () => {
+  it("places tents at every solution position without mutating original state", () => {
+    const puzzle = samplePuzzle();
+    const state = createGameState(puzzle);
+    const next = applySolution(state, puzzle);
+    for (const pos of puzzle.solution) {
+      expect(next.tents[pos.row][pos.col]).toBe(true);
+    }
+    expect(next.tents[0][0]).toBe(false);
+    expect(state.tents.every((row) => row.every((v) => !v))).toBe(true);
+  });
+
+  it("overwrites existing tents so only solution positions remain", () => {
+    const puzzle = samplePuzzle();
+    const state = createGameState(puzzle);
+    const placed = placeTent(state, { row: 1, col: 1 });
+    expect(placed.tents[1][1]).toBe(true);
+    const next = applySolution(placed, puzzle);
+    expect(next.tents[1][1]).toBe(false);
+    for (const pos of puzzle.solution) {
+      expect(next.tents[pos.row][pos.col]).toBe(true);
+    }
   });
 });

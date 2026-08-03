@@ -74,6 +74,18 @@
 
 对已存在帐篷的单元格调用 `toggleTent` 时，返回的新状态中该位置为空地，原状态保持不变。
 
+## 应用谜底
+
+引擎提供纯函数 `applySolution`，将谜题的谜底帐篷位置应用到 `GameState`，返回新状态而不修改原状态。
+
+### 应用合法谜底
+
+当调用 `applySolution(state, puzzle)` 且 `puzzle.solution` 为该谜题的合法帐篷布局时，返回的新状态中所有 `solution` 指向的位置均为帐篷，原 `state` 保持不变。
+
+### 谜底覆盖已有帐篷
+
+当调用 `applySolution(state, puzzle)` 且当前 `state` 中已有部分帐篷时，返回的新状态以 `puzzle.solution` 为准，覆盖原帐篷布局，不含任何非谜底位置的帐篷。
+
 ## 无 UI 依赖
 
 `src/core/` 中的所有模块不引用任何浏览器或 DOM API。

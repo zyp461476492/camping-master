@@ -29,3 +29,12 @@ export function toggleTent(state: GameState, pos: Position): GameState {
   }
   return placeTent(state, pos);
 }
+
+/** 用谜底帐篷布局覆盖当前帐篷，返回新状态 */
+export function applySolution(state: GameState, puzzle: Puzzle): GameState {
+  const tents = createMask(state.size);
+  for (const pos of puzzle.solution) {
+    tents[pos.row][pos.col] = true;
+  }
+  return { ...state, tents };
+}

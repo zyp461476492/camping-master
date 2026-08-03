@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="grassGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#A8D86E"/>
+      <stop offset="100%" stop-color="#7CB342"/>
+    </linearGradient>
+    <pattern id="grass" width="20" height="20" patternUnits="userSpaceOnUse">
+      <rect width="20" height="20" fill="url(#grassGrad)"/>
+      <path d="M3 20 Q4 12 5 20" stroke="#6B9B37" stroke-width="1.2" fill="none" opacity="0.4"/>
+      <path d="M9 20 Q10 10 11 20" stroke="#5D8A2E" stroke-width="1" fill="none" opacity="0.35"/>
+      <path d="M15 20 Q16 13 17 20" stroke="#6B9B37" stroke-width="1.1" fill="none" opacity="0.4"/>
+    </pattern>
+  </defs>
+  <rect width="200" height="200" fill="url(#grass)"/>
+</svg>

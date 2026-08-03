@@ -1,32 +1,44 @@
 import { GameState, Puzzle, Position, Violation } from "../core/index.js";
 import { countRowTents, countColTents } from "../core/board.js";
+import { TREE_SVG, TENT_SVG } from "./assets.js";
 
 export interface RenderOptions {
   onCellClick?: (pos: Position) => void;
+}
+
+function createPiece(content: string, animate: boolean): HTMLElement {
+  const piece = document.createElement("div");
+  piece.classList.add("piece");
+  if (animate) piece.classList.add("pop-in");
+  piece.innerHTML = content;
+  return piece;
 }
 
 function createCell(
   state: GameState,
   row: number,
   col: number,
-  violations: Violation[]
+  violations: Violation[],
+  isNewTent: boolean
 ): HTMLElement {
   const cell = document.createElement("button");
   cell.classList.add("cell");
   cell.dataset.row = String(row);
   cell.dataset.col = String(col);
 
-  if (state.trees[row][col]) {
+  const isTree = state.trees[row][col];
+  const isTent = state.tents[row][col];
+
+  if (isTree) {
     cell.classList.add("tree");
-    cell.textContent = "🌲";
+    cell.appendChild(createPiece(TREE_SVG, false));
     cell.disabled = true;
     cell.setAttribute("aria-label", `树桩 ${row + 1}, ${col + 1}`);
-  } else if (state.tents[row][col]) {
+  } else if (isTent) {
     cell.classList.add("tent");
-    cell.textContent = "⛺";
+    cell.appendChild(createPiece(TENT_SVG, isNewTent));
     cell.setAttribute("aria-label", `帐篷 ${row + 1}, ${col + 1}`);
   } else {
-    cell.textContent = "";
     cell.setAttribute("aria-label", `空地 ${row + 1}, ${col + 1}`);
   }
 
@@ -48,19 +60,33 @@ export function render(
   state: GameState,
   puzzle: Puzzle,
   violations: Violation[],
+  solved: boolean,
   options: RenderOptions = {}
 ): void {
+  const existingTents = new Set<string>();
+  const oldWrapper = container.querySelector(".board-frame");
+  if (oldWrapper) {
+    oldWrapper.querySelectorAll(".cell.tent").forEach((cell) => {
+      existingTents.add(`${cell.getAttribute("data-row")},${cell.getAttribute("data-col")}`);
+    });
+  }
+
   container.innerHTML = "";
 
-  const wrapper = document.createElement("div");
-  wrapper.classList.add("board-wrapper");
-  wrapper.setAttribute("role", "grid");
-  wrapper.setAttribute("aria-label", "露营谜题棋盘");
+  const frame = document.createElement("div");
+  frame.classList.add("board-frame");
+  if (solved) frame.classList.add("solved");
+  frame.setAttribute("role", "region");
+  frame.setAttribute("aria-label", "露营谜题棋盘");
+
+  const grass = document.createElement("div");
+  grass.classList.add("board-grass");
+  grass.setAttribute("role", "grid");
 
   // 左上角空白角
   const corner = document.createElement("div");
   corner.classList.add("corner");
-  wrapper.appendChild(corner);
+  grass.appendChild(corner);
 
   // 列提示
   for (let c = 0; c < state.size; c++) {
@@ -69,8 +95,9 @@ export function render(
     const current = countColTents(state, c);
     const target = puzzle.colTargets[c];
     hint.textContent = `${current}/${target}`;
-    if (current === target) hint.classList.add("complete");
-    wrapper.appendChild(hint);
+    if (current > target) hint.classList.add("overflow");
+    else if (current === target) hint.classList.add("complete");
+    grass.appendChild(hint);
   }
 
   for (let r = 0; r < state.size; r++) {
@@ -80,34 +107,98 @@ export function render(
     const current = countRowTents(state, r);
     const target = puzzle.rowTargets[r];
     rowHint.textContent = `${current}/${target}`;
-    if (current === target) rowHint.classList.add("complete");
-    wrapper.appendChild(rowHint);
+    if (current > target) rowHint.classList.add("overflow");
+    else if (current === target) rowHint.classList.add("complete");
+    grass.appendChild(rowHint);
 
     for (let c = 0; c < state.size; c++) {
-      const cell = createCell(state, r, c, violations);
+      const isNewTent = state.tents[r][c] && !existingTents.has(`${r},${c}`);
+      const cell = createCell(state, r, c, violations, isNewTent);
       if (!state.trees[r][c] && options.onCellClick) {
         cell.addEventListener("click", () => {
           options.onCellClick!({ row: r, col: c });
         });
       }
-      wrapper.appendChild(cell);
+      grass.appendChild(cell);
     }
   }
 
-  container.appendChild(wrapper);
+  frame.appendChild(grass);
+  container.appendChild(frame);
 }
 
 export function showWinMessage(container: HTMLElement): void {
-  let message = container.querySelector("#win-message") as HTMLElement | null;
+  let message = container.querySelector(".win-card") as HTMLElement | null;
   if (!message) {
     message = document.createElement("div");
-    message.id = "win-message";
+    message.classList.add("win-card");
     container.appendChild(message);
   }
   message.textContent = "🎉 恭喜完成！所有帐篷都安顿好了。";
 }
 
 export function clearWinMessage(container: HTMLElement): void {
-  const message = container.querySelector("#win-message");
+  const message = container.querySelector(".win-card");
   if (message) message.remove();
+}
+
+const RULES = [
+  "每棵树都要匹配一顶帐篷。",
+  "帐篷之间不能相邻（上下左右及斜对角都不行）。",
+  "每一行、每一列放置的帐篷数量要达到边缘提示的目标数。",
+];
+
+let rulesKeydownHandler: ((e: KeyboardEvent) => void) | null = null;
+
+function closeRulesModal(): void {
+  if (rulesKeydownHandler) {
+    document.removeEventListener("keydown", rulesKeydownHandler);
+    rulesKeydownHandler = null;
+  }
+  document.querySelector(".rules-modal")?.remove();
+}
+
+export function showRulesModal(container: HTMLElement): void {
+  closeRulesModal();
+
+  const overlay = document.createElement("div");
+  overlay.classList.add("rules-modal");
+  overlay.setAttribute("role", "presentation");
+
+  const card = document.createElement("div");
+  card.classList.add("rules-card");
+  card.setAttribute("role", "dialog");
+  card.setAttribute("aria-modal", "true");
+  card.setAttribute("aria-label", "游戏规则");
+
+  const title = document.createElement("h2");
+  title.textContent = "🏕️ 游戏规则";
+  card.appendChild(title);
+
+  const list = document.createElement("ol");
+  for (const rule of RULES) {
+    const item = document.createElement("li");
+    item.textContent = rule;
+    list.appendChild(item);
+  }
+  card.appendChild(list);
+
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.classList.add("rules-close");
+  closeButton.textContent = "关闭";
+  closeButton.addEventListener("click", closeRulesModal);
+  card.appendChild(closeButton);
+
+  overlay.appendChild(card);
+  container.appendChild(overlay);
+
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) closeRulesModal();
+  });
+
+  rulesKeydownHandler = (e: KeyboardEvent) => {
+    if (e.key === "Escape") closeRulesModal();
+  };
+  document.addEventListener("keydown", rulesKeydownHandler);
 }
