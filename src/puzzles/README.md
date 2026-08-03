@@ -8,9 +8,9 @@
 src/puzzles/
   index.ts                 # 读取层：静态 import 三份 JSON，导出查询函数（纯函数）
   data/
-    beginner.json          # 初级：difficultyScore 0–1
-    intermediate.json      # 中级：difficultyScore 2–4
-    advanced.json          # 高级：difficultyScore ≥ 5
+    beginner.json          # 初级：difficultyScore 0
+    intermediate.json      # 中级：difficultyScore 1
+    advanced.json          # 高级：difficultyScore ≥ 2
 ```
 
 ## 记录格式
@@ -55,7 +55,7 @@ npm run gen-puzzles   # = tsx scripts/gen-puzzles.ts
 3. 每档凑满 30 条后，**全量重写**三份 JSON（幂等：重跑即整体换一批，id 重新按序编号）。
 4. `index.ts` 不随生成变动（静态 import）。
 
-调难度阈值、每档数量或 treeCount：改 `scripts/gen-puzzles.ts` 顶部常量后重跑。高级档（≥5）若生成耗时过长或产量不足，先调整脚本的重试/超时常量，再考虑放宽 treeCount（属设计文档中的开放决策）。
+调难度阈值、每档数量或 treeCount：改 `scripts/gen-puzzles.ts` 顶部常量后重跑。现行阈值 0 / 1 / ≥2 系 2026-08-03 按 6×6 唯一解实测分布重调（原 0–1 / 2–4 / ≥5 高级档零产出；treeCount 放宽已被数据否决，不再是开放决策）。
 
 ## 修改流程
 

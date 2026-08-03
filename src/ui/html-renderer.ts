@@ -127,14 +127,29 @@ export function render(
   container.appendChild(frame);
 }
 
-export function showWinMessage(container: HTMLElement): void {
-  let message = container.querySelector(".win-card") as HTMLElement | null;
-  if (!message) {
-    message = document.createElement("div");
-    message.classList.add("win-card");
-    container.appendChild(message);
+/** 更新题号徽章（如「中级 · int-0007」）；元素带 aria-live，变更会被朗读 */
+export function renderPuzzleBadge(text: string): void {
+  const badge = document.getElementById("puzzle-badge");
+  if (badge) badge.textContent = text;
+}
+
+export function showWinMessage(container: HTMLElement, onNext?: () => void): void {
+  // 已显示则直接返回：onChange 在 solved 状态下每次渲染都会调用，避免重复挂监听
+  if (container.querySelector(".win-card")) return;
+  const message = document.createElement("div");
+  message.classList.add("win-card");
+  const text = document.createElement("span");
+  text.textContent = "🎉 恭喜完成！所有帐篷都安顿好了。";
+  message.appendChild(text);
+  if (onNext) {
+    const next = document.createElement("button");
+    next.type = "button";
+    next.classList.add("win-next");
+    next.textContent = "下一题";
+    next.addEventListener("click", onNext);
+    message.appendChild(next);
   }
-  message.textContent = "🎉 恭喜完成！所有帐篷都安顿好了。";
+  container.appendChild(message);
 }
 
 export function clearWinMessage(container: HTMLElement): void {

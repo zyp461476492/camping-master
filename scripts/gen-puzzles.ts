@@ -33,10 +33,12 @@ interface LevelDef {
   max: number;
 }
 
+// 阈值 2026-08-03 按 6×6 唯一解实测分布重调（0 分支 ~85% / 1 分支 ~13% / ≥2 ~3-4%）；
+// 原 0–1/2–4/≥5 在唯一解约束下高级档零产出，依据见 exec plan 调查结论。
 const LEVELS: LevelDef[] = [
-  { level: "beginner", prefix: "beg", min: 0, max: 1 },
-  { level: "intermediate", prefix: "int", min: 2, max: 4 },
-  { level: "advanced", prefix: "adv", min: 5, max: Infinity },
+  { level: "beginner", prefix: "beg", min: 0, max: 0 },
+  { level: "intermediate", prefix: "int", min: 1, max: 1 },
+  { level: "advanced", prefix: "adv", min: 2, max: Infinity },
 ];
 
 interface PuzzleRecord {

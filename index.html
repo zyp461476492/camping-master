@@ -15,11 +15,19 @@
         <h1>露营谜题</h1>
         <p>给每棵树匹配一顶帐篷 · 帐篷不能相邻 · 行列帐篷数需达标</p>
       </header>
+      <div id="level-bar">
+        <div id="level-picker" role="group" aria-label="难度选择">
+          <button type="button" data-level="beginner" class="active" aria-pressed="true">初级</button>
+          <button type="button" data-level="intermediate" aria-pressed="false">中级</button>
+          <button type="button" data-level="advanced" aria-pressed="false">高级</button>
+        </div>
+        <div id="puzzle-badge" aria-live="polite"></div>
+      </div>
       <main id="game"></main>
       <footer>
         <button id="rules" type="button">规则</button>
         <button id="show-answer" type="button">生成答案</button>
-        <button id="new-game" type="button">新游戏</button>
+        <button id="new-game" type="button">换一题</button>
       </footer>
     </div>
     <script type="module" src="/src/ui/main.ts"></script>

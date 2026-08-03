@@ -1,10 +1,14 @@
-# puzzle-bank Specification (delta)
+# puzzle-bank Specification
 
-## ADDED Requirements
+## Purpose
+
+Offline puzzle bank for the camping puzzle: fixed 6×6 unique-solution puzzles in three difficulty tiers (beginner / intermediate / advanced), stored as JSON with a read-only accessor layer. Provides stable, reproducible puzzles to the Web UI; solutions are derived on demand, never stored.
+
+## Requirements
 
 ### Requirement: 题库记录结构与难度分档
 
-题库 SHALL 以 JSON 形式存放于 `src/puzzles/data/`，按难度分 `beginner.json`、`intermediate.json`、`advanced.json` 三份。每条记录 SHALL 包含 `id`、`size`（固定 6）、`trees`、`rowTargets`、`colTargets`、`difficulty` 字段，SHALL NOT 存储 `solution`。`id` SHALL 按 `<beg|int|adv>-<四位序号>` 规则命名且在题库内唯一。分档阈值：初级 difficultyScore 0–1，中级 2–4，高级 ≥5。
+题库 SHALL 以 JSON 形式存放于 `src/puzzles/data/`，按难度分 `beginner.json`、`intermediate.json`、`advanced.json` 三份。每条记录 SHALL 包含 `id`、`size`（固定 6）、`trees`、`rowTargets`、`colTargets`、`difficulty` 字段，SHALL NOT 存储 `solution`。`id` SHALL 按 `<beg|int|adv>-<四位序号>` 规则命名且在题库内唯一。分档阈值：初级 difficultyScore 0，中级 1，高级 ≥2。
 
 #### Scenario: 记录字段完整且无 solution
 

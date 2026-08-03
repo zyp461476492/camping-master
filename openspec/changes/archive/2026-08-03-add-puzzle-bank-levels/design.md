@@ -61,18 +61,18 @@ export function randomPuzzle(level: Difficulty, excludeId?: string): Puzzle;
 
 ### D5: 生成脚本与 `tsx` 依赖
 
-- `scripts/gen-puzzles.ts`：`generateUniquePuzzle`（treeCount=8，三档一致）→ `difficultyScore` → 按阈值 0–1 / 2–4 / ≥5 分档 → 每档凑满默认 30 条 → 全量重写 JSON，id 按序 `beg-0001`/`int-0001`/`adv-0001`。
+- `scripts/gen-puzzles.ts`：`generateUniquePuzzle`（treeCount=8，三档一致）→ `difficultyScore` → 按阈值 0 / 1 / ≥2 分档（2026-08-03 按 6×6 唯一解实测分布重调，原 0–1 / 2–4 / ≥5 高级档零产出，详见 exec plan 调查结论）→ 每档凑满默认 30 条 → 全量重写 JSON，id 按序 `beg-0001`/`int-0001`/`adv-0001`。
 - 新增 devDependency `tsx`，npm script `"gen-puzzles": "tsx scripts/gen-puzzles.ts"`。理由（按 `ARCHITECTURE.md` 新依赖需说明）：仓库无 TS 直接执行器；vitest 传递的 `vite-node` 属间接依赖，脆弱不采用。
 - 生成参数集中在脚本顶部 `CONFIG` 常量（每档默认 30 条 `DEFAULT_COUNT_PER_LEVEL`、treeCount、重试上限）；调整配置改常量重跑即可，不改读取层与数据结构。
 
 ## Risks / Trade-offs
 
-- **高级档（≥5 分支）产量低/生成慢** → 脚本设单题重试上限、失败跳过；先跑一轮看分布，若产量不足再放宽 treeCount（开放问题）。
+- ~~**高级档（≥5 分支）产量低/生成慢**~~ **已用数据定论**：实测 20000 候选高级（≥5）零产出，treeCount 上下调整均无效（唯一解约束与高分支计数天然冲突）→ 阈值重调为 0 / 1 / ≥2（用户 2026-08-03 拍板），不动算法；放宽 treeCount 的开放问题随之关闭。
 - **难度阈值不准** → 初版靠直觉；生成后人工抽样试玩三档各 2–3 题，偏差记 `docs/QUALITY_SCORE.md`；阈值改数字不动算法。
 - **派生 solution 与生成时参考解可能不同（理论上多解已排除，不会）** → 题库完整性测试逐条断言 `countSolutions===1` 且派生解 `isSolved===true`。
 - **题库 JSON 增大 bundle** → 默认 90 条（每档 30），单条 <1KB，总计 <100KB，可忽略；调大配置时随条目线性增长。
 
 ## Open Questions
 
-- 高级档 treeCount 是否放宽到 9–10（看首次生成产量再定，记 exec plan）。
+- ~~高级档 treeCount 是否放宽到 9–10~~：**已用数据否决**（tc=4–10 各方向均降低产量），问题转化为阈值重调并已拍板（0 / 1 / ≥2）。
 - 题号徽章是否同时显示 `difficultyScore`（初版不显示，仅 id）。

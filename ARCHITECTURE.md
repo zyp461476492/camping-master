@@ -5,7 +5,7 @@
 ## 系统形态
 
 - 产品：`camping-master`
-- 主用户流程：玩家打开网页 → 生成 6×6 谜题 → 点击空地放置/移除帐篷 → 实时查看行列提示与违规反馈 → 达成目标后看到完成提示
+- 主用户流程：玩家打开网页 → 按难度从离线题库抽题（默认初级）→ 点击空地放置/移除帐篷 → 实时查看行列提示与违规反馈 → 达成目标后看到完成提示并可点「下一题」
 - 运行面：浏览器端 Web 页面（HTML + CSS + TypeScript），零后端
 - 产品行为真相来源：`docs/product-specs/`
 
@@ -15,6 +15,7 @@
 |------|---------|---------|---------|
 | `puzzle-engine` | 露营谜题核心逻辑：棋盘表示、规则验证、谜题生成、状态转换 | `src/core/index.ts` | `docs/product-specs/puzzle-engine.md` |
 | `puzzle-solver` | 谜题逻辑求解与难度评分：确定性规则集 + 分支计数，产出 `difficultyScore` | `src/core/solver.ts` | `docs/product-specs/puzzle-solver.md` |
+| `puzzle-bank` | 离线题库与只读读取层：三档唯一解 JSON + 查询/抽题，solution 按需派生 | `src/puzzles/index.ts` | `docs/product-specs/puzzle-bank.md` |
 | `web-ui` | 基于 DOM + CSS Grid 的可视化与点击交互 | `src/ui/main.ts` | `docs/product-specs/web-ui.md` |
 
 ## 分层模型
@@ -27,7 +28,7 @@
 
 - **Types**: `src/core/types.ts` 定义 `CellValue`、`Board`、`Puzzle`、`GameState` 等跨层数据结构
 - **Config**: 当前无运行时配置层；尺寸与树桩数由入口调用参数决定
-- **Repo**: 当前无持久化数据访问层
+- **Repo**: `src/puzzles/` 只读离线题库（`data/*.json` + `index.ts` 纯函数读取层）；无持久化写入
 - **Service**: `src/core/board.ts`、`src/core/validator.ts`、`src/core/generator.ts`、`src/core/solver.ts`、`src/core/game.ts` 提供纯逻辑服务
 - **Runtime**: `src/ui/main.ts` 初始化游戏并驱动主循环
 - **UI**: `src/ui/html-renderer.ts`、`src/ui/event-handler.ts` 负责渲染与事件转发
@@ -38,7 +39,7 @@
 
 - 低层不能依赖高层。`src/core/` 不引用任何 DOM/Browser API。
 - UI 不能绕过 runtime 或 service 契约。`src/ui/` 仅通过 `src/core/index.ts` 暴露的 API 驱动。
-- 数据访问必须通过 repo 或等价 adapter 进入；当前无持久化，若未来添加需引入 repo。
+- 数据访问必须通过 repo 或等价 adapter 进入；题库经 `src/puzzles/index.ts` 只读读取层访问，UI 不直接 import JSON；未来若添加持久化需引入 repo。
 - 共享 util 必须保持通用，不能慢慢堆成领域逻辑垃圾桶。
 - 新依赖要在对应 plan 或 design doc 里说明理由。
 
