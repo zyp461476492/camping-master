@@ -5,6 +5,7 @@
 ## 领域规格
 
 - [puzzle-engine.md](./puzzle-engine.md) — 露营谜题核心引擎
+- [puzzle-solver.md](./puzzle-solver.md) — 谜题逻辑求解与难度评分
 - [web-ui.md](./web-ui.md) — Web 可视化与交互界面
 
 ## 状态

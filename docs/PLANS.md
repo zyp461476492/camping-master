@@ -32,3 +32,4 @@
 - plan 要随着工作推进而更新，不要把它当成静态散文。
 - 只要某个决策改变了实现方向，就记到 plan 里。
 - 已完成的计划要移到 `completed/`，让后续 agent 仍然能发现历史上下文。
+- 每个 openspec change 的 tasks 里，**第一个任务必须是创建对应的 active execution plan**；执行完成后要关闭它（移到 `completed/`），不要在收尾阶段才补。

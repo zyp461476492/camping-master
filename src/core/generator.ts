@@ -121,3 +121,60 @@ export function generatePuzzle(options: GeneratorOptions = {}): Puzzle {
 
   throw new Error(`Failed to generate a puzzle after ${maxAttempts} attempts`);
 }
+
+/** 统计谜题的合法解数量；命中第 2 个解立即剪枝停止（只区分 1 / >=2 / 0） */
+export function countSolutions(puzzle: Puzzle): number {
+  const size = puzzle.size;
+  const treeMask = createMask(size);
+  for (const t of puzzle.trees) treeMask[t.row][t.col] = true;
+
+  const tents = createMask(size);
+  const rowCounts = Array(size).fill(0);
+  const colCounts = Array(size).fill(0);
+  let count = 0;
+
+  function backtrack(index: number): boolean {
+    if (count >= 2) return true;
+    if (index === puzzle.trees.length) {
+      for (let r = 0; r < size; r++) {
+        if (rowCounts[r] !== puzzle.rowTargets[r]) return false;
+      }
+      for (let c = 0; c < size; c++) {
+        if (colCounts[c] !== puzzle.colTargets[c]) return false;
+      }
+      count++;
+      return count >= 2;
+    }
+    const tree = puzzle.trees[index];
+    const candidates = findValidTentPositions(tree, size, treeMask, tents);
+    for (const pos of candidates) {
+      if (rowCounts[pos.row] >= puzzle.rowTargets[pos.row]) continue;
+      if (colCounts[pos.col] >= puzzle.colTargets[pos.col]) continue;
+      tents[pos.row][pos.col] = true;
+      rowCounts[pos.row]++;
+      colCounts[pos.col]++;
+      if (backtrack(index + 1)) return true;
+      tents[pos.row][pos.col] = false;
+      rowCounts[pos.row]--;
+      colCounts[pos.col]--;
+    }
+    return false;
+  }
+
+  backtrack(0);
+  return count;
+}
+
+/** 生成唯一解谜题：在 generatePuzzle 之上校验 countSolutions === 1，否则重试 */
+export function generateUniquePuzzle(options: GeneratorOptions = {}): Puzzle {
+  const size = options.size ?? 6;
+  const treeCount = options.treeCount ?? 8;
+  const maxAttempts = options.maxAttempts ?? 200;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const puzzle = generatePuzzle({ size, treeCount });
+    if (countSolutions(puzzle) === 1) return puzzle;
+  }
+
+  throw new Error(`Failed to generate a unique-solution puzzle after ${maxAttempts} attempts`);
+}

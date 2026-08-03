@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { generatePuzzle, placeRandomTrees, assignTents, deriveTargets } from "../../src/core/index.js";
+import { generatePuzzle, generateUniquePuzzle, countSolutions, placeRandomTrees, assignTents, deriveTargets } from "../../src/core/index.js";
 import { createMask } from "../../src/core/board.js";
 import { parseBoard, isSolved, createGameState, GameState, Puzzle } from "../../src/core/index.js";
 
@@ -86,5 +86,62 @@ describe("generatePuzzle", () => {
       state.tents[t.row][t.col] = true;
     }
     expect(isSolved(state, puzzle)).toBe(true);
+  });
+});
+
+describe("countSolutions", () => {
+  it("returns 1 for a unique-solution puzzle", () => {
+    const puzzle = generateUniquePuzzle({ size: 6, treeCount: 8 });
+    expect(countSolutions(puzzle)).toBe(1);
+  });
+
+  it("returns 2 when at least two solutions exist", () => {
+    let puzzle: Puzzle | null = null;
+    for (let i = 0; i < 500 && !puzzle; i++) {
+      const candidate = generatePuzzle({ size: 6, treeCount: 8 });
+      if (countSolutions(candidate) >= 2) puzzle = candidate;
+    }
+    expect(puzzle).not.toBeNull();
+    expect(countSolutions(puzzle!)).toBe(2);
+  });
+
+  it("returns 0 for an unsolvable puzzle", () => {
+    const puzzle: Puzzle = {
+      size: 2,
+      trees: [
+        { row: 0, col: 0 },
+        { row: 0, col: 1 },
+      ],
+      rowTargets: [0, 2],
+      colTargets: [1, 1],
+      solution: [],
+    };
+    expect(countSolutions(puzzle)).toBe(0);
+  });
+});
+
+describe("generateUniquePuzzle", () => {
+  it("returns a puzzle with exactly one solution", () => {
+    const puzzle = generateUniquePuzzle({ size: 6, treeCount: 8 });
+    expect(countSolutions(puzzle)).toBe(1);
+
+    const state = createGameState(puzzle);
+    for (const t of puzzle.solution) {
+      state.tents[t.row][t.col] = true;
+    }
+    expect(isSolved(state, puzzle)).toBe(true);
+  });
+
+  it("throws an error containing the attempt count when uniqueness is not reached", () => {
+    expect(() => generateUniquePuzzle({ size: 6, treeCount: 8, maxAttempts: 0 })).toThrowError(/0/);
+  });
+});
+
+describe("generatePuzzle uniqueness regression", () => {
+  it("keeps producing at least one valid solution without forcing uniqueness", () => {
+    for (let i = 0; i < 20; i++) {
+      const puzzle = generatePuzzle({ size: 6, treeCount: 8 });
+      expect(countSolutions(puzzle)).toBeGreaterThanOrEqual(1);
+    }
   });
 });

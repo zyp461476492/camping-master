@@ -14,6 +14,7 @@
 | 领域 | 负责什么 | 主要入口 | 对应规格 |
 |------|---------|---------|---------|
 | `puzzle-engine` | 露营谜题核心逻辑：棋盘表示、规则验证、谜题生成、状态转换 | `src/core/index.ts` | `docs/product-specs/puzzle-engine.md` |
+| `puzzle-solver` | 谜题逻辑求解与难度评分：确定性规则集 + 分支计数，产出 `difficultyScore` | `src/core/solver.ts` | `docs/product-specs/puzzle-solver.md` |
 | `web-ui` | 基于 DOM + CSS Grid 的可视化与点击交互 | `src/ui/main.ts` | `docs/product-specs/web-ui.md` |
 
 ## 分层模型
@@ -27,7 +28,7 @@
 - **Types**: `src/core/types.ts` 定义 `CellValue`、`Board`、`Puzzle`、`GameState` 等跨层数据结构
 - **Config**: 当前无运行时配置层；尺寸与树桩数由入口调用参数决定
 - **Repo**: 当前无持久化数据访问层
-- **Service**: `src/core/board.ts`、`src/core/validator.ts`、`src/core/generator.ts`、`src/core/game.ts` 提供纯逻辑服务
+- **Service**: `src/core/board.ts`、`src/core/validator.ts`、`src/core/generator.ts`、`src/core/solver.ts`、`src/core/game.ts` 提供纯逻辑服务
 - **Runtime**: `src/ui/main.ts` 初始化游戏并驱动主循环
 - **UI**: `src/ui/html-renderer.ts`、`src/ui/event-handler.ts` 负责渲染与事件转发
 
