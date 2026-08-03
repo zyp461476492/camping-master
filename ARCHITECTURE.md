@@ -5,16 +5,16 @@
 ## 系统形态
 
 - 产品：`camping-master`
-- 主用户流程：`{{core_flow}}`
-- 运行面：`{{runtime_face}}`
+- 主用户流程：玩家打开网页 → 生成 6×6 谜题 → 点击空地放置/移除帐篷 → 实时查看行列提示与违规反馈 → 达成目标后看到完成提示
+- 运行面：浏览器端 Web 页面（HTML + CSS + TypeScript），零后端
 - 产品行为真相来源：`docs/product-specs/`
 
 ## 领域地图
 
 | 领域 | 负责什么 | 主要入口 | 对应规格 |
 |------|---------|---------|---------|
-| `[domain-a]` | `[职责]` | `[模块 / 路由 / 命令]` | `[spec path]` |
-| `[domain-b]` | `[职责]` | `[模块 / 路由 / 命令]` | `[spec path]` |
+| `puzzle-engine` | 露营谜题核心逻辑：棋盘表示、规则验证、谜题生成、状态转换 | `src/core/index.ts` | `docs/product-specs/puzzle-engine.md` |
+| `web-ui` | 基于 DOM + CSS Grid 的可视化与点击交互 | `src/ui/main.ts` | `docs/product-specs/web-ui.md` |
 
 ## 分层模型
 
@@ -22,13 +22,22 @@
 
 `Types -> Config -> Repo -> Service -> Runtime -> UI`
 
+本项目实际映射：
+
+- **Types**: `src/core/types.ts` 定义 `CellValue`、`Board`、`Puzzle`、`GameState` 等跨层数据结构
+- **Config**: 当前无运行时配置层；尺寸与树桩数由入口调用参数决定
+- **Repo**: 当前无持久化数据访问层
+- **Service**: `src/core/board.ts`、`src/core/validator.ts`、`src/core/generator.ts`、`src/core/game.ts` 提供纯逻辑服务
+- **Runtime**: `src/ui/main.ts` 初始化游戏并驱动主循环
+- **UI**: `src/ui/html-renderer.ts`、`src/ui/event-handler.ts` 负责渲染与事件转发
+
 跨领域关注点应该通过明确的 provider 或 adapter 边界进入，而不是直接跨层穿透。
 
 ## 硬性依赖规则
 
-- 低层不能依赖高层。
-- UI 不能绕过 runtime 或 service 契约。
-- 数据访问必须通过 repo 或等价 adapter 进入。
+- 低层不能依赖高层。`src/core/` 不引用任何 DOM/Browser API。
+- UI 不能绕过 runtime 或 service 契约。`src/ui/` 仅通过 `src/core/index.ts` 暴露的 API 驱动。
+- 数据访问必须通过 repo 或等价 adapter 进入；当前无持久化，若未来添加需引入 repo。
 - 共享 util 必须保持通用，不能慢慢堆成领域逻辑垃圾桶。
 - 新依赖要在对应 plan 或 design doc 里说明理由。
 
@@ -36,15 +45,15 @@
 
 | 关注点 | 允许的边界 | 备注 |
 |-------|-----------|------|
-| 日志与 tracing | `[provider / utility path]` | `[只允许结构化日志，不允许临时 console]` |
-| Auth | `[provider path]` | `[token/session 规则]` |
-| 外部 API | `[client 或 provider path]` | `[限流 / 重试原则]` |
-| Feature flags | `[flag boundary]` | `[归属]` |
+| 日志与 tracing | 当前未集中处理；调试期允许 `console.error` | 后续若规模扩大需引入结构化日志 |
+| Auth | 无 | 纯本地页面，无认证 |
+| 外部 API | 无 | 纯本地页面，无外部调用 |
+| Feature flags | 无 | v1 无功能开关 |
 
 ## 当前热点
 
-- `[最难安全修改的区域]`
-- `[边界最弱或测试最脆的区域]`
+- `src/core/generator.ts`：回溯生成逻辑是后续调整难度与唯一解的核心区域
+- `src/ui/` 与 `src/core/` 的边界：需持续检查 UI 不直接实现规则判断
 
 ## 变更检查
 
@@ -53,3 +62,8 @@
 1. 如果领域地图或允许边界变了，就更新这份文件。
 2. 如果背后的设计理由变了，就更新 `docs/design-docs/` 里的相关文档。
 3. 如果规则应该机械执行，就补一个可执行检查。
+
+## 待确认清单
+
+- 是否需要把 `index.html` / `style.css` 纳入架构分层描述
+- 是否需要为 `src/ui/` 增加适配器层以支持未来迁移到 Canvas/SVG
