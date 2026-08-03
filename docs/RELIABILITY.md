@@ -4,23 +4,28 @@
 
 ## 标准路径
 
-- Bootstrap：`[command]`
-- Verification：`[command]`
-- 启动应用或服务：`[command]`
-- 调试或查看运行态：`[command]`
+- Bootstrap：`npm install`
+- Verification：`npm test`（vitest run）；完整构建检查 `npm run build`（`tsc && vite build`）
+- 启动应用或服务：`npm run dev`（Vite 开发服务器，默认 http://localhost:5173）
+- 调试或查看运行态：核心逻辑用 `npm run test:watch`；UI 运行态用浏览器 DevTools；构建产物在 `dist/`
 
 ## 必需运行信号
 
-- 启动与关键流程的结构化日志
-- 关键服务的 health check
-- 条件允许时为慢路径提供 trace 或 timing 数据
-- 对可恢复失败提供用户可见的错误状态
+本项目是纯前端静态游戏，无独立后端服务，以下信号按此形态映射：
+
+- 启动日志：`npm run dev` 时 Vite 输出的启动与监听地址日志
+- health check：dev server 启动后浏览器访问 http://localhost:5173 返回 200 并渲染棋盘
+- trace / timing：不适用——无服务端慢路径，暂不引入
+- 可恢复失败的用户可见错误：违规帐篷高亮 `.invalid` 并触发抖动动画；行/列超限时提示徽章变红
 
 ## 黄金旅程
 
-- `[journey 1]`
-- `[journey 2]`
-- `[journey 3]`
+- 开局并完成一局：`npm run dev` → 打开页面 → 点击空地放置帐篷、点击帐篷移除 → 行列提示达到目标值 → 全部帐篷放对后出现完成卡片，`#show-answer` 按钮被禁用
+  - 失败信号：完成卡片未出现；出现违规高亮（`.invalid`）
+- 新谜题：点击 `#new-game` → 棋盘重置为新谜题，帐篷清空，完成卡片移除
+  - 失败信号：棋盘未重置，或旧帐篷残留
+- 规则与违规反馈：点击 `#rules` 弹出规则模态，点外部或按 Esc 可关闭；故意在相邻位置放置两个帐篷 → 出现违规抖动/发光动画
+  - 失败信号：模态未弹出或 Esc 无法关闭；违规未出现 `.invalid` 标记
 
 每条黄金旅程都应该有可重复的验证路径和清晰的失败信号。
 
