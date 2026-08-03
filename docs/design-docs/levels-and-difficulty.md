@@ -95,14 +95,20 @@ interface PuzzleRecord {
 }
 ```
 
-生成脚本 `scripts/gen-puzzles.ts`：
+生成脚本 `scripts/gen-puzzles.ts`，通过 npm script 运行（新增 devDependency `tsx`，理由：仓库当前无 TS 直接执行器；依赖 vitest 传递的 `vite-node` 属间接依赖，脆弱不采用）：
 
-1. 随机放树 → `assignTents` 找解 → `countSolutions` 校验唯一
+```bash
+npm run gen-puzzles   # = tsx scripts/gen-puzzles.ts
+```
+
+1. `generateUniquePuzzle` 生成候选（内部已 `countSolutions === 1` 校验唯一）
 2. `solveLogically` 算 `difficultyScore`
-3. 按阈值分档写入对应 JSON，每档目标 N 条（初版各 30）
-4. 重新生成 `index.ts`
+3. 按阈值分档写入对应 JSON，每档目标 N 条（初版各 30），id 按序生成（`beg-0001` / `int-0001` / `adv-0001`）
+4. 全量重写三份 JSON（幂等）；`index.ts` 静态 import 三份 JSON，**不**随生成变动
 
-脚本只离线跑，运行时不调用；产品 bundle 只带 JSON 数据 + 读取层。
+脚本只离线跑，运行时不调用；产品 bundle 只带 JSON 数据 + 读取层。treeCount 沿用现网值 8，三档一致；若高级档产量不足再放宽，属开放决策。
+
+**solution 不入库、运行时按需派生**：JSON 不存 `solution`；读取层在玩家抽中某题时对它调一次 `solveLogically` 派生出 `Puzzle.solution`（6×6 唯一解题为亚毫秒~毫秒级，每盘一次，玩家无感）。未抽中的题永不求解，派生值永不落盘。`Puzzle.solution` 语义不变：仅供「生成答案」提示，不是判卷标准。题库结构、字段与再生成流程的实操文档见 `src/puzzles/README.md`。
 
 ### D6: 加载层是纯函数 + 纯数据，不引入持久化
 
@@ -123,7 +129,7 @@ interface PuzzleRecord {
 两步独立，可分两次 change 推进：
 
 1. **C1: 唯一解 + 难度评分引擎** —— 给 core 加 `countSolutions`、`solveLogically`、`difficultyScore`，配单元测试。不改 UI，不影响现有「新游戏」。
-2. **C2: 离线题库 + 关卡选择 UI** —— 加 `scripts/gen-puzzles.ts`、`src/puzzles/`、关卡选择入口；运行时判卷仍用 `isSolved`。
+2. **C2: 离线题库 + 关卡选择 UI** —— 加 `scripts/gen-puzzles.ts`（`npm run gen-puzzles`）、`src/puzzles/`（含 `README.md` 实操文档）、关卡选择入口；运行时判卷仍用 `isSolved`，`solution` 抽中时按需派生。
 
 依赖关系：C2 用到 C1 的求解器与评分函数，必须后于 C1。
 
