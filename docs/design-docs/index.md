@@ -8,7 +8,7 @@
 
 ## Proposed
 
-- `[在这里添加新的设计文档路径]`
+- `levels-and-difficulty.md`：固定 6×6 下的唯一解、难度评分算法与离线题库结构（支撑关卡与难度分级 change）
 
 ## Deprecated
 
