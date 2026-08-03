@@ -7,8 +7,17 @@ import {
   clearWinMessage,
   showRulesModal,
   renderPuzzleBadge,
+  WinSummary,
 } from "./html-renderer.js";
 import { createClickHandler, GameController, refresh } from "./event-handler.js";
+import { createRoundStats, ScoreEntry } from "../leaderboard/types.js";
+import { loadPlayer, loadScoresFor, saveEntry, savePlayer } from "../leaderboard/store.js";
+import { rankByClicks, rankByTime } from "../leaderboard/rank.js";
+import {
+  renderStatsBar,
+  showLeaderboardModal,
+  showNameModal,
+} from "./leaderboard-view.js";
 
 const LEVEL_LABELS: Record<Difficulty, string> = {
   beginner: "初级",
@@ -28,6 +37,69 @@ function updateLevelPicker(difficulty: Difficulty): void {
   });
 }
 
+/** 结算成绩：写入排行榜并计算双榜名次 */
+function buildSummary(puzzleId: string, entry: ScoreEntry): WinSummary {
+  const entries = loadScoresFor(puzzleId);
+  return {
+    clicks: entry.clicks,
+    durationMs: entry.durationMs,
+    timeRank: rankByTime(entries, entry),
+    clicksRank: rankByClicks(entries, entry),
+  };
+}
+
+/** 完成结算：未上榜的局显示普通卡片；有名字直接入榜；首次需先命名 */
+function handleSolve(controller: GameController): void {
+  const stats = controller.stats;
+  if (stats.recorded) return;
+  stats.recorded = true;
+  stats.endedAt = Date.now();
+  renderStatsBar(stats);
+
+  const gameContainer = document.getElementById("game") as HTMLElement;
+  const onNext = () => startGame(currentDifficulty, currentPuzzleId);
+  const showPlain = () => showWinMessage(gameContainer, { onNext });
+
+  if (!stats.eligible || stats.startedAt === null) {
+    showPlain();
+    return;
+  }
+
+  const entry: ScoreEntry = {
+    name: "",
+    clicks: stats.clicks,
+    durationMs: stats.endedAt - stats.startedAt,
+    completedAt: stats.endedAt,
+  };
+  const player = loadPlayer();
+  if (player) {
+    entry.name = player.name;
+    saveEntry(controller.puzzle.id, entry);
+    showWinMessage(gameContainer, {
+      onNext,
+      summary: buildSummary(controller.puzzle.id, entry),
+      onLeaderboard: () =>
+        showLeaderboardModal({ puzzleId: controller.puzzle.id, highlight: { entry } }),
+    });
+    return;
+  }
+
+  showNameModal({
+    onCancel: showPlain,
+    onConfirm: (name) => {
+      entry.name = name;
+      savePlayer(name);
+      saveEntry(controller.puzzle.id, entry);
+      showWinMessage(gameContainer, {
+        onNext,
+        summary: buildSummary(controller.puzzle.id, entry),
+        onLeaderboard: () =>
+          showLeaderboardModal({ puzzleId: controller.puzzle.id, highlight: { entry } }),
+      });
+    },
+  });
+}
+
 function startGame(difficulty: Difficulty, excludeId?: string): void {
   const puzzle = randomPuzzle(difficulty, excludeId);
   currentDifficulty = difficulty;
@@ -42,13 +114,14 @@ function startGame(difficulty: Difficulty, excludeId?: string): void {
   const controller: GameController = {
     state,
     puzzle,
+    stats: createRoundStats(),
     onChange: (s: GameState, p: Puzzle, violations: Violation[], solved: boolean) => {
       render(gameContainer, s, p, violations, solved, {
         onCellClick: clickHandler,
       });
+      renderStatsBar(controller.stats);
       if (solved) {
-        // 「下一题」复用换一题路径：同档抽题并排除当前 id
-        showWinMessage(gameContainer, () => startGame(currentDifficulty, currentPuzzleId));
+        handleSolve(controller);
       } else {
         clearWinMessage(gameContainer);
       }
@@ -67,6 +140,11 @@ function startGame(difficulty: Difficulty, excludeId?: string): void {
 
 function init(): void {
   startGame(currentDifficulty);
+
+  // 统计条每秒刷新（计时进行中时）
+  setInterval(() => {
+    if (currentController) renderStatsBar(currentController.stats);
+  }, 1000);
 
   document.querySelectorAll<HTMLButtonElement>("#level-picker button").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -88,11 +166,19 @@ function init(): void {
   const showAnswerButton = document.getElementById("show-answer") as HTMLButtonElement | null;
   showAnswerButton?.addEventListener("click", () => {
     if (!currentController) return;
+    // 使用答案的对局不具备上榜资格
+    currentController.stats.eligible = false;
     currentController.state = applySolution(
       currentController.state,
       currentController.puzzle
     );
     refresh(currentController);
+  });
+
+  const leaderboardButton = document.getElementById("leaderboard") as HTMLButtonElement | null;
+  leaderboardButton?.addEventListener("click", () => {
+    if (!currentController) return;
+    showLeaderboardModal({ puzzleId: currentController.puzzle.id, highlight: null });
   });
 }
 

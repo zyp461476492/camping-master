@@ -1,5 +1,6 @@
 import { GameState, Puzzle, Position, Violation } from "../core/index.js";
 import { countRowTents, countColTents } from "../core/board.js";
+import { formatDuration } from "../leaderboard/rank.js";
 import { TREE_SVG, TENT_SVG } from "./assets.js";
 
 export interface RenderOptions {
@@ -133,7 +134,23 @@ export function renderPuzzleBadge(text: string): void {
   if (badge) badge.textContent = text;
 }
 
-export function showWinMessage(container: HTMLElement, onNext?: () => void): void {
+/** 胜利卡片的成绩摘要（仅 eligible 且上榜的局展示） */
+export interface WinSummary {
+  clicks: number;
+  durationMs: number;
+  /** 时长榜名次（1-based）；未上榜为 null */
+  timeRank: number | null;
+  /** 点击榜名次（1-based）；未上榜为 null */
+  clicksRank: number | null;
+}
+
+export interface WinOptions {
+  onNext?: () => void;
+  summary?: WinSummary;
+  onLeaderboard?: () => void;
+}
+
+export function showWinMessage(container: HTMLElement, options: WinOptions = {}): void {
   // 已显示则直接返回：onChange 在 solved 状态下每次渲染都会调用，避免重复挂监听
   if (container.querySelector(".win-card")) return;
   const message = document.createElement("div");
@@ -141,14 +158,47 @@ export function showWinMessage(container: HTMLElement, onNext?: () => void): voi
   const text = document.createElement("span");
   text.textContent = "🎉 恭喜完成！所有帐篷都安顿好了。";
   message.appendChild(text);
-  if (onNext) {
+  if (options.summary) {
+    const { clicks, durationMs, timeRank, clicksRank } = options.summary;
+    const stats = document.createElement("div");
+    stats.classList.add("win-stats");
+    stats.textContent = `用时 ${formatDuration(durationMs)} · 点击 ${clicks} 次`;
+    message.appendChild(stats);
+    if (timeRank !== null || clicksRank !== null) {
+      const rank = document.createElement("div");
+      rank.classList.add("win-rank");
+      const parts: string[] = [];
+      if (timeRank !== null) parts.push(`时长榜第 ${timeRank} 名`);
+      if (clicksRank !== null) parts.push(`点击榜第 ${clicksRank} 名`);
+      rank.textContent = `🏆 ${parts.join(" · ")}`;
+      if (timeRank === 1 || clicksRank === 1) {
+        const record = document.createElement("span");
+        record.classList.add("win-record");
+        record.textContent = "新纪录！";
+        rank.appendChild(record);
+      }
+      message.appendChild(rank);
+    }
+  }
+  const actions = document.createElement("div");
+  actions.classList.add("win-actions");
+  if (options.onLeaderboard) {
+    const lb = document.createElement("button");
+    lb.type = "button";
+    lb.classList.add("win-next");
+    lb.textContent = "排行榜";
+    lb.addEventListener("click", options.onLeaderboard);
+    actions.appendChild(lb);
+  }
+  if (options.onNext) {
     const next = document.createElement("button");
     next.type = "button";
     next.classList.add("win-next");
     next.textContent = "下一题";
-    next.addEventListener("click", onNext);
-    message.appendChild(next);
+    next.addEventListener("click", options.onNext);
+    actions.appendChild(next);
   }
+  message.appendChild(actions);
   container.appendChild(message);
 }
 

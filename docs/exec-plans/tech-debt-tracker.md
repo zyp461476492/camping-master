@@ -7,3 +7,5 @@
 | 2026-08-03 | `puzzle-engine` | ~~生成器未保证谜题唯一解~~（已解决：`generateUniquePuzzle` 落地，见 C1） | 已由 `countSolutions` + `generateUniquePuzzle` 提供唯一解能力 | 已消除 | - |
 | 2026-08-03 | `web-ui` | 缺少自动化浏览器交互测试 | 规则模态、生成答案、点击交互目前仅手动验证 | UI 回归无法被自动捕获 | 下一个改动触碰 UI 交互逻辑时 |
 | 2026-08-03 | `docs/design-docs` | ~~`index.md` 只登记了 `core-beliefs.md`，未登记 `Core mechanics and rules.md`、`ui svg.md`、`ui-toy-product-implementation.md`~~（已解决：C2 归档时全量登记 5 份文档并校正状态） | - | 已消除 | - |
+| 2026-08-03 | `leaderboard` | 计时不暂停：切 tab 期间仍计时 | v1 接受：暂停语义复杂（前后台切换/页面隐藏判定）且收益小 | 切 tab 思考会被计入时长，成绩略偏长 | 若排行榜加入「暂停」语义或用户反馈计时不合理时 |
+| 2026-08-03 | `leaderboard` | 单设备单玩家：多人共用一台设备时靠改名覆盖，无多档案 | v1 只服务单人复玩场景 | 换人玩时历史成绩归属混淆 | 若出现多玩家共用需求时 |

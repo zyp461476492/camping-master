@@ -9,6 +9,7 @@
 - `ui svg.md`：UI 使用的 SVG 资产（木纹/草地纹理等，v1 已落地）
 - `ui-toy-product-implementation.md`：UI 玩具产品化改造实现记录（GiiKER 风格，已落地）
 - `levels-and-difficulty.md`：固定 6×6 下的唯一解、难度评分算法与离线题库结构（C1/C2 均已落地；分档阈值 2026-08-03 重调为 0/1/≥2）
+- `leaderboard-local-storage.md`：本地排行榜的 localStorage 持久化、单题双榜与采集语义（2026-08-03 落地）
 
 ## Proposed
 
