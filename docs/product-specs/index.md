@@ -9,6 +9,7 @@
 - [puzzle-bank.md](./puzzle-bank.md) — 离线谜题题库与只读读取层
 - [web-ui.md](./web-ui.md) — Web 可视化与交互界面
 - [leaderboard.md](./leaderboard.md) — 本地排行榜（localStorage 单题双榜）
+- [miniapp-migration.md](./miniapp-migration.md) — 微信小程序迁移规格（平台差异与改动量评估）
 
 ## 状态
 
